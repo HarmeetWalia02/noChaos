@@ -1,98 +1,132 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+// app/(tabs)/index.tsx
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import React, { useRef } from 'react';
+import {
+  Animated,
+  Image,
+  PanResponder,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import BottomNavBar from '../../components/BottomNavBar';
+import TopBar from '../../components/TopBar';
+import { HomeStyles as styles } from '../../styles/HomeStyles';
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const router = useRouter();
+  const translateX = useRef(new Animated.Value(0)).current;
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  const panResponder = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, { dx, dy }) =>
+        Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 20, // horizontal swipe
+      onPanResponderMove: (_, { dx }) => {
+        if (dx < 0) translateX.setValue(dx); // swipe left
+      },
+      onPanResponderRelease: (_, { dx }) => {
+        if (dx < -100) {
+          // swipe enough → go to chat
+          Animated.timing(translateX, {
+            toValue: -300,
+            duration: 200,
+            useNativeDriver: true,
+          }).start(() => router.push('/(tabs)/chat'));
+        } else {
+          Animated.spring(translateX, {
+            toValue: 0,
+            useNativeDriver: true,
+          }).start();
+        }
+      },
+    })
+  ).current;
+
+  const posts = [
+    {
+      id: 1,
+      username: 'harmeet_walia',
+      profilePic: 'https://randomuser.me/api/portraits/men/1.jpg',
+      image:
+        'https://cdn.pixabay.com/photo/2021/04/08/09/32/farm-6160560_1280.jpg',
+      caption: 'Sunny day on the farm 🌞🌿',
+    },
+    {
+      id: 2,
+      username: 'green_lover',
+      profilePic: 'https://randomuser.me/api/portraits/women/2.jpg',
+      image:
+        'https://cdn.pixabay.com/photo/2016/02/19/10/00/field-1207324_1280.jpg',
+      caption: 'Nature heals everything 🌾💚',
+    },
+  ];
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <Animated.View
+        style={[styles.container, { transform: [{ translateX }] }]}
+        {...panResponder.panHandlers}
+      >
+        <TopBar />
+
+        <View style={styles.topSpace} />
+
+        <ScrollView
+          contentContainerStyle={styles.feed}
+          showsVerticalScrollIndicator={false}
+        >
+          {posts.map((post) => (
+            <View key={post.id} style={styles.post}>
+              <View style={styles.postHeader}>
+                <TouchableOpacity onPress={() => router.push('/profile')}>
+                  <Image
+                    source={{ uri: post.profilePic }}
+                    style={styles.profilePic}
+                  />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={() => router.push('/profile')}
+                  style={{ flex: 1 }}
+                >
+                  <Text style={styles.username}>{post.username}</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity style={styles.matchButton}>
+                  <Text style={styles.matchButtonText}>Match+</Text>
+                </TouchableOpacity>
+              </View>
+
+              <Image source={{ uri: post.image }} style={styles.postImage} />
+
+              <View style={styles.actions}>
+                <Ionicons
+                  name="heart-outline"
+                  size={26}
+                  color="white"
+                  style={styles.icon}
+                />
+                <Ionicons
+                  name="flame-outline"
+                  size={26}
+                  color="white"
+                  style={styles.icon}
+                />
+              </View>
+
+              <Text style={styles.caption}>
+                <Text style={styles.username}>{post.username} </Text>
+                {post.caption}
+              </Text>
+            </View>
+          ))}
+        </ScrollView>
+      </Animated.View>
+
+      <BottomNavBar />
+    </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
-});
